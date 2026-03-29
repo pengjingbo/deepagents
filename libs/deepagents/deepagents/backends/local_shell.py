@@ -26,7 +26,18 @@ DEFAULT_EXECUTE_TIMEOUT = 120
 
 
 def _decode_command_output(data: str | bytes | None) -> str:
-    """Decode subprocess output without relying on locale-implicit text mode."""
+    """Decode subprocess output without relying on implicit text mode.
+
+    Args:
+        data: Raw subprocess output captured as `str`, `bytes`, or `None`.
+
+    Returns:
+        str: A decoded text representation of the command output. Existing
+        strings are returned unchanged, `None` becomes an empty string, and byte
+        output is decoded by trying `utf-8`, then the locale-preferred encoding,
+        and finally the locale-preferred encoding with replacement for any
+        remaining undecodable bytes.
+    """
     if data is None:
         return ""
 
@@ -34,11 +45,11 @@ def _decode_command_output(data: str | bytes | None) -> str:
         return data
 
     preferred_encoding = locale.getpreferredencoding(do_setlocale=False) or "utf-8"
-    candidate_encodings = ["utf-8", preferred_encoding]
+    candidate_encodings: tuple[str, str] = ("utf-8", preferred_encoding)
     tried_encodings: set[str] = set()
 
     for encoding in candidate_encodings:
-        if not encoding or encoding in tried_encodings:
+        if encoding in tried_encodings:
             continue
         tried_encodings.add(encoding)
         try:
